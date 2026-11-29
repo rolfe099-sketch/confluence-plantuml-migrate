@@ -166,6 +166,17 @@ terminal.
    ```
 
    There is nothing to install. `npm test` runs the tests if you want to.
+
+   Or run the same release from npm, with its version written out, so you
+   run the version you reviewed:
+
+   ```
+   npx confluence-plantuml-migrate@0.2.0 --help
+   ```
+
+   With npx, write `npx confluence-plantuml-migrate@0.2.0` wherever this
+   README writes `node bin/confluence-plantuml-migrate.js`. The npm package
+   holds the same `bin/` and `src/` files as the tag, and no dependencies.
 5. **Set the two environment variables** in the terminal you will use.
 
    PowerShell:
@@ -303,7 +314,8 @@ below need a recent Node release; tested with Node 24.12. Check yours with
   add `--use-system-ca` so Node trusts your company's certificates, as your
   browser does:
   `node --use-system-ca bin/confluence-plantuml-migrate.js …`. Or point
-  `NODE_EXTRA_CA_CERTS` at your company's root certificate file.
+  `NODE_EXTRA_CA_CERTS` at your company's root certificate file. With npx,
+  set `NODE_OPTIONS=--use-system-ca` in the terminal instead.
 
 ## Other clouds
 

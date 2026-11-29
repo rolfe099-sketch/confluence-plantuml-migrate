@@ -24,7 +24,6 @@
   },
   "author": "Eriksen Labs (https://eriksenlabs.com)",
   "license": "MIT",
-  "private": true,
   "bin": {
     "confluence-plantuml-migrate": "bin/confluence-plantuml-migrate.js"
   },
