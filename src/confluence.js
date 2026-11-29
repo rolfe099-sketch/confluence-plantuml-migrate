@@ -12,6 +12,21 @@ class HttpError extends Error {
   }
 }
 
+/**
+ * Why a request never got an answer. Node's fetch says only "fetch failed"
+ * and keeps the reason (a code such as ENOTFOUND) in `cause`; the code, and
+ * a hint for the common ones, are what an admin needs to act on.
+ */
+function networkReason(e) {
+  const msg = e && e.message ? e.message : 'unknown';
+  const code = e && e.cause && typeof e.cause.code === 'string' ? e.cause.code : '';
+  if (!code) return msg;
+  if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') return `${msg}: ${code}, the site's host name was not found; check --site`;
+  if (/CERT|SELF_SIGNED|UNABLE_TO_(GET|VERIFY)/.test(code)) return `${msg}: ${code}, the site's certificate was not trusted. Behind a company proxy that inspects TLS, see "Behind a company proxy" in README.md`;
+  if (code === 'ECONNREFUSED' || code === 'ECONNRESET' || code === 'ETIMEDOUT' || code === 'UND_ERR_CONNECT_TIMEOUT') return `${msg}: ${code}. Check your network or proxy (see "Behind a company proxy" in README.md)`;
+  return `${msg}: ${code}`;
+}
+
 /** Checks and normalises the site address: https, a host name, nothing else. */
 function siteOrigin(site) {
   const s = String(site || '').trim().replace(/\/+$/, '').replace(/\/wiki$/, '');
@@ -41,7 +56,7 @@ function client(o) {
       try {
         res = await doFetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), redirect: 'error' });
       } catch (e) {
-        throw new HttpError(`${method} ${path}: network error (${e && e.message ? e.message : 'unknown'})`, 0);
+        throw new HttpError(`${method} ${path}: network error (${networkReason(e)})`, 0);
       }
       // Too many requests (429): Confluence did nothing, so waiting and
       // asking again is safe, for a write too. Busy (503): asked again for a
@@ -60,7 +75,10 @@ function client(o) {
       }
       if (res.status < 200 || res.status > 299) {
         const msg = (json && (json.message || (json.errors && json.errors[0] && (json.errors[0].title || json.errors[0].detail)))) || text.slice(0, 200);
-        throw new HttpError(`${method} ${path}: HTTP ${res.status}${msg ? ` (${String(msg).slice(0, 300)})` : ''}`, res.status);
+        // A wrong email or token, an expired token, or a token with scopes
+        // (those work only through api.atlassian.com, not the site address).
+        const hint = res.status === 401 ? '. Check CONFLUENCE_EMAIL and CONFLUENCE_API_TOKEN: the token must be an unexpired API token without scopes, made by that same account' : '';
+        throw new HttpError(`${method} ${path}: HTTP ${res.status}${msg ? ` (${String(msg).slice(0, 300)})` : ''}${hint}`, res.status);
       }
       return json;
     }
@@ -113,4 +131,4 @@ function client(o) {
   };
 }
 
-module.exports = { client, siteOrigin, HttpError };
+module.exports = { client, siteOrigin, HttpError, networkReason };

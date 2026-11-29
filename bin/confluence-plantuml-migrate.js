@@ -33,8 +33,9 @@ Options:
   --all-spaces          every space the account can see (instead of --space)
   --page ID             only this page (repeat for more)
   --macro NAME          only this old macro name (repeat; default: all known)
-  --limit N             at most N pages (default 25, at most 1000); with
-                        --apply, the first N pages of the plan
+  --limit N             dry run: stop after N pages that would change
+                        (default 25, at most 1000); with --apply, only the
+                        first N pages of the plan (default: all of it)
   --pause SECONDS       wait between page writes (default 2, at least 0.5)
   --reference-page ID   read the new macro's key from a page where you
                         inserted one PlantUML Diagram macro (required
@@ -49,7 +50,7 @@ Options:
 `;
 
 function parseArgs(argv) {
-  const o = { spaces: [], pages: [], macros: [], limit: 25, pause: 2, allSpaces: false, apply: false, notify: false, verbose: false, skipEdited: false };
+  const o = { spaces: [], pages: [], macros: [], limit: null, pause: 2, allSpaces: false, apply: false, notify: false, verbose: false, skipEdited: false };
   const takes = new Set(['--site', '--space', '--page', '--macro', '--limit', '--pause', '--reference-page', '--out', '--plan', '--undo']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -87,7 +88,7 @@ function parseArgs(argv) {
   }
   if (o.help) return o;
   if (!o.site) throw new Stop('--site is required');
-  if (!Number.isInteger(o.limit) || o.limit < 1 || o.limit > 1000) throw new Stop('--limit must be a whole number from 1 to 1000');
+  if (o.limit !== null && (!Number.isInteger(o.limit) || o.limit < 1 || o.limit > 1000)) throw new Stop('--limit must be a whole number from 1 to 1000');
   if (!Number.isFinite(o.pause) || o.pause < 0.5) throw new Stop('--pause must be at least 0.5 seconds');
   o.pauseMs = Math.round(o.pause * 1000);
   if ((o.undoLog || o.apply) && o.macros.length) throw new Stop('--macro is for the dry run; the plan or the log decides the rest');
@@ -103,6 +104,9 @@ function parseArgs(argv) {
     if (!o.spaces.length && !o.allSpaces && !o.pages.length) throw new Stop('say which pages: --space KEY, --page ID, or --all-spaces');
     if (o.allSpaces && o.spaces.length) throw new Stop('give --space or --all-spaces, not both');
   }
+  // The dry run plans at most 25 pages unless told otherwise; an apply
+  // does the whole plan unless --limit is given.
+  if (o.limit === null && !o.apply && !o.undoLog) o.limit = 25;
   if (!o.outDir) {
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     o.outDir = o.undoLog ? path.dirname(o.undoLog) : o.apply ? path.dirname(o.planFile) : path.resolve(`plantuml-migrate-${stamp}`);
@@ -154,6 +158,10 @@ async function main() {
   }
 }
 
-main().then((code) => {
-  process.exitCode = code;
-});
+if (require.main === module) {
+  main().then((code) => {
+    process.exitCode = code;
+  });
+}
+
+module.exports = { parseArgs };

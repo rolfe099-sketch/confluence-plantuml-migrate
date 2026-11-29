@@ -1,6 +1,6 @@
 {
   "name": "confluence-plantuml-migrate",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Moves old PlantUML macros on Confluence Cloud pages into the PlantUML Diagram macro, keeping the diagram text exactly. Dry run by default, with a log and undo.",
   "license": "MIT",
   "private": true,
@@ -13,7 +13,8 @@
     "README.md",
     "SECURITY.md",
     "TESTING.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=22"

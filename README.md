@@ -115,7 +115,7 @@ terminal.
    clone it:
 
    ```
-   git clone --branch v0.1.0 https://github.com/rolfe099-sketch/confluence-plantuml-migrate.git
+   git clone --branch v0.2.0 https://github.com/rolfe099-sketch/confluence-plantuml-migrate.git
    cd confluence-plantuml-migrate
    ```
 
@@ -162,7 +162,7 @@ Useful options:
 |---|---|
 | `--page 123456` | only that page; repeat it for more pages |
 | `--macro plantuml` | only that old macro; repeat it for more |
-| `--limit 10` | at most 10 pages (the default is 25) |
+| `--limit 10` | stop after 10 pages that would change (the default is 25) |
 | `--all-spaces` | every space the account can see, instead of `--space` |
 
 ## Step 2: apply
@@ -182,6 +182,7 @@ page at a time:
 3. It reads the page back and checks it.
 4. It waits two seconds (`--pause`) and goes on to the next page.
 
+It applies the whole plan; `--limit N` applies only its first N pages.
 It **stops at the first problem** of any kind. Pages are saved as minor
 edits, so watchers are not notified; `--notify` notifies them.
 
@@ -224,6 +225,37 @@ as a new version. Before writing anything, it checks every page:
 
 Undo depends on page history. If your site's retention rules trim old
 versions, restore those pages by hand, or not at all.
+
+## If it stops
+
+Every stop prints what happened. The common ones:
+
+- **HTTP 401:** Confluence did not accept the email and token. Check that
+  `CONFLUENCE_EMAIL` is the account that made the token, that the token
+  has not expired, and that it is an API token *without* scopes. Tokens with
+  scopes work only through `api.atlassian.com`, not your site's address.
+- **HTTP 403 or 404 on a page:** the account cannot see or edit that page,
+  for example because of page restrictions.
+- **"network error (fetch failed: ENOTFOUND …)":** the host name in
+  `--site` was not found. Check the address.
+- **"network error" with a certificate code, ECONNREFUSED or a timeout:**
+  often a company proxy. See the next section.
+- **"was edited since the dry run":** someone saved the page after your dry
+  run. Nothing was written to it. Run the dry run again: it finds the pages
+  that still have old macros.
+
+## Behind a company proxy
+
+Node does not use your system's proxy settings by itself. Tested with Node
+24.12:
+
+- **To go through a proxy,** set `NODE_USE_ENV_PROXY=1` and `HTTPS_PROXY`
+  (for example `http://proxy.example.com:8080`) in the same terminal.
+- **If the proxy inspects TLS** and the run stops with a certificate error,
+  add `--use-system-ca` so Node trusts your company's certificates, as your
+  browser does:
+  `node --use-system-ca bin/confluence-plantuml-migrate.js …`. Or point
+  `NODE_EXTRA_CA_CERTS` at your company's root certificate file.
 
 ## Other clouds
 
@@ -271,7 +303,8 @@ test page first, and tell us what you see.
 
 ## How it was tested
 
-- **Unit tests:** 52 (`npm test`). The fixtures are written from avono's
+- **Unit tests:** 57 (`npm test`), run on Linux, macOS and Windows with
+  Node 22 and 24 on every change. The fixtures are written from avono's
   real storage format and, for the two Connect macros, from their public
   descriptors. Details are in [TESTING.md](TESTING.md).
 - **End to end, on our development Confluence Cloud site:** a dry run,

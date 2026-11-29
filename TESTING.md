@@ -2,7 +2,7 @@
 
 ## Unit tests
 
-`npm test` runs 52 tests. On Node 24.12, on Windows, on 23 November 2026, all 52 passed.
+`npm test` runs 57 tests. On Node 24.12, on Windows, on 29 November 2026, all 57 passed. GitHub Actions runs them on Linux, macOS and Windows, with Node 22 and 24, on every push and pull request (`.github/workflows/test.yml`).
 
 **What is moved:**
 
@@ -43,6 +43,8 @@
 
 **Runs**, against a fake Confluence that keeps page history:
 
+- apply does the whole plan by default, also past 25 pages; `--limit N` applies only its first N pages, and says so before it starts;
+- a network error names its cause (a host not found, a certificate not trusted, a refused connection) and what to check; HTTP 401 says to check the email and token;
 - a dry run sends only GET requests;
 - a second dry run into the same folder does not overwrite the plan;
 - apply follows the plan, saves minor edits, logs each step and checks each save;
@@ -133,3 +135,4 @@
   - **Docs:** the README states what the files contain, what was not tested, and the limits.
 
   The review's last blocker, a real API-token run, was done on 24 November (see above).
+- **Quality review for 0.2.0 (29 November 2026, Opus).** It found that an apply without `--limit` stopped after 25 pages of a longer plan, and could not go on from the same plan. Fixed: apply does the whole plan unless `--limit` is given. It also made network and HTTP 401 errors say what to check, and added the "If it stops" and "Behind a company proxy" sections to the README. Tested above; no live run was needed, since the requests and pages written are unchanged.

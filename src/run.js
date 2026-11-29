@@ -208,13 +208,15 @@ async function apply(opts, api, io) {
   if (!Array.isArray(plan.macros) || !plan.macros.every((m) => SUPPORTED.includes(m))) throw new Stop('the plan names unexpected macros');
   if (!Array.isArray(plan.pages) || plan.pages.some((pp) => !/^\d+$/.test(String(pp.id)) || !Array.isArray(pp.moves) || !pp.moves.length)) throw new Stop('the plan lists a page badly');
   if (new Set(plan.pages.map((pp) => String(pp.id))).size !== plan.pages.length) throw new Stop('the plan lists a page twice');
-  const pages = plan.pages.slice(0, opts.limit);
+  // The whole plan, unless --limit asks for its first N pages only.
+  const pages = opts.limit ? plan.pages.slice(0, opts.limit) : plan.pages;
   fs.mkdirSync(opts.outDir, { recursive: true, mode: 0o700 });
   const logFile = path.join(opts.outDir, `changes-${io.now().replace(/[:.]/g, '-')}.jsonl`);
   if (fs.existsSync(logFile)) throw new Stop(`${logFile} already exists`);
   const planSha = fileSha(opts.planFile);
   const log = openLog(logFile);
   log.write({ type: 'start', tool: TOOL, toolVersion: VERSION, site: api.origin, plan: path.basename(opts.planFile), planSha256: planSha, target, pages: pages.length });
+  if (pages.length < plan.pages.length) io.print(`--limit ${opts.limit}: applying the first ${pages.length} of the plan's ${plan.pages.length} pages.`);
   io.print(`Applying ${pages.length} page(s) of ${opts.planFile} (SHA-256 ${planSha}) on ${api.origin}. Log: ${logFile}`);
   let done = 0;
   try {
