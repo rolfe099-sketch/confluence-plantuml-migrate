@@ -145,7 +145,7 @@ async function dryRun(opts, api, io) {
     })),
   };
   // The folder and files hold page titles and diagram text: readable by the
-  // user who runs the script only (on systems that honour these modes).
+  // user who runs the script only (on systems that honor these modes).
   fs.mkdirSync(opts.outDir, { recursive: true, mode: 0o700 });
   const planFile = path.join(opts.outDir, 'plan.json');
   const reportFile = path.join(opts.outDir, 'report.md');

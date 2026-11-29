@@ -27,7 +27,7 @@ function networkReason(e) {
   return `${msg}: ${code}`;
 }
 
-/** Checks and normalises the site address: https, a host name, nothing else. */
+/** Checks and normalizes the site address: https, a host name, nothing else. */
 function siteOrigin(site) {
   const s = String(site || '').trim().replace(/\/+$/, '').replace(/\/wiki$/, '');
   if (!SITE_RE.test(s.toLowerCase())) throw new Error('--site must look like https://your-site.atlassian.net (https, no path)');

@@ -55,7 +55,7 @@ function tokenize(s) {
     } else {
       const m = NAME_RE.exec(s.slice(lt + 1, lt + 200));
       if (!m) throw new StorageError(`bad tag at ${lt}`);
-      // Find the end of the tag, honouring quoted attribute values.
+      // Find the end of the tag, honoring quoted attribute values.
       let j = lt + 1 + m[0].length;
       let quote = '';
       for (; j < n; j++) {

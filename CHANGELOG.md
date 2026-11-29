@@ -2,7 +2,7 @@
 
 Each release is a git tag. Review the code at that tag and run that tag.
 
-## 0.2.0 (unreleased)
+## 0.2.0
 
 **Fixed**
 

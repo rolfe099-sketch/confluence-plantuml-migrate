@@ -17,7 +17,7 @@ MIT license · no dependencies · Node.js 22 or later · Windows, macOS and Linu
   the macro.
 - **Or you are already on Cloud** with PowerPlantUML or PlantUML SVG for
   Confluence, two PlantUML apps built on Atlassian Connect, and want to move
-  their diagrams before Connect's end of support.
+  their diagrams off Connect, which Atlassian is phasing out.
 
 In both cases the diagram text is usually still in the page: edit the page
 and it is inside the box, or open ••• → Advanced details → View storage
@@ -59,6 +59,8 @@ node bin/confluence-plantuml-migrate.js --site https://your-site.atlassian.net -
 ```
 
 The first is a dry run that writes a report and a plan and changes nothing.
+It plans at most 25 pages unless you give `--limit`; run it again afterward
+to find more.
 The second applies that plan. The third undoes it.
 
 **Other ways to fix it.** For a few dozen diagrams, copying each one by hand
@@ -290,11 +292,13 @@ Every stop prints what happened. The common ones:
 
 ## Behind a company proxy
 
-Node does not use your system's proxy settings by itself. Tested with Node
-24.12:
+Node does not use your system's proxy settings by itself. The two settings
+below need a recent Node release; tested with Node 24.12. Check yours with
+`node --version`, and on Node 22 update to its latest release first.
 
 - **To go through a proxy,** set `NODE_USE_ENV_PROXY=1` and `HTTPS_PROXY`
-  (for example `http://proxy.example.com:8080`) in the same terminal.
+  (for example `http://proxy.example.com:8080`) in the same terminal. The
+  requests, token included, then travel through that proxy to your site.
 - **If the proxy inspects TLS** and the run stops with a certificate error,
   add `--use-system-ca` so Node trusts your company's certificates, as your
   browser does:
