@@ -1,7 +1,28 @@
 {
   "name": "confluence-plantuml-migrate",
   "version": "0.2.0",
-  "description": "Moves old PlantUML macros on Confluence Cloud pages into the PlantUML Diagram macro, keeping the diagram text exactly. Dry run by default, with a log and undo.",
+  "description": "Fix \"Unknown macro: 'plantuml'\" after a Confluence Data Center to Cloud migration: moves old PlantUML macros into the PlantUML Diagram macro in bulk, text kept exactly. Dry run, log and undo.",
+  "keywords": [
+    "confluence",
+    "confluence-cloud",
+    "plantuml",
+    "atlassian",
+    "cloud-migration",
+    "data-center",
+    "migration",
+    "unknown-macro",
+    "confluence-macro",
+    "cli"
+  ],
+  "homepage": "https://github.com/rolfe099-sketch/confluence-plantuml-migrate#readme",
+  "bugs": {
+    "url": "https://github.com/rolfe099-sketch/confluence-plantuml-migrate/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rolfe099-sketch/confluence-plantuml-migrate.git"
+  },
+  "author": "Eriksen Labs (https://eriksenlabs.com)",
   "license": "MIT",
   "private": true,
   "bin": {
@@ -14,7 +35,8 @@
     "SECURITY.md",
     "TESTING.md",
     "LICENSE",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "CONTRIBUTING.md"
   ],
   "engines": {
     "node": ">=22"

@@ -1,0 +1,41 @@
+name: Macro not moved
+description: An old diagram macro that the script left alone, or does not know, and that you think it should move.
+labels: [macro request]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This helps us see which old macros people still have on their pages. **Never paste diagram text, page titles or your token.** Replace the diagram text with `...`.
+  - type: input
+    id: name
+    attributes:
+      label: Macro name
+      description: The `ac:name` in the page's storage format (••• → Advanced details → View storage format).
+      placeholder: plantuml
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: App that made it, if you know
+      placeholder: PlantUML for Confluence (avono), Data Center
+  - type: textarea
+    id: storage
+    attributes:
+      label: The macro's storage format, with the text replaced
+      description: Settings names and values are useful; diagram text is not needed.
+      render: xml
+      placeholder: |
+        <ac:structured-macro ac:name="plantuml" ac:schema-version="1">
+          <ac:parameter ac:name="format">SVG</ac:parameter>
+          <ac:plain-text-body><![CDATA[...]]></ac:plain-text-body>
+        </ac:structured-macro>
+  - type: input
+    id: reason
+    attributes:
+      label: The reason the report gave, if it listed the macro
+  - type: input
+    id: count
+    attributes:
+      label: About how many macros like this, if you know
+      placeholder: about 200 pages

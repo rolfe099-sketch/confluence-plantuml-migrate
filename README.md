@@ -1,5 +1,29 @@
 # confluence-plantuml-migrate
 
+**Fix "Unknown macro: 'plantuml'" and "Error loading the extension!" on
+Confluence Cloud pages after a Data Center or Server to Cloud migration, in
+bulk, with the diagram text kept exactly.**
+
+[![test](https://github.com/rolfe099-sketch/confluence-plantuml-migrate/actions/workflows/test.yml/badge.svg)](https://github.com/rolfe099-sketch/confluence-plantuml-migrate/actions/workflows/test.yml)
+MIT license · no dependencies · Node.js 22 or later · Windows, macOS and Linux
+
+## Is this your problem?
+
+- **You moved Confluence from Data Center or Server to Cloud**, for example
+  with the Confluence Cloud Migration Assistant, and where a PlantUML
+  diagram used to be, the page now shows a gray box: **Unknown macro:
+  'plantuml'**, or **Error loading the extension!** The Data Center app,
+  PlantUML for Confluence by avono, has no Cloud version, so nothing draws
+  the macro.
+- **Or you are already on Cloud** with PowerPlantUML or PlantUML SVG for
+  Confluence, two PlantUML apps built on Atlassian Connect, and want to move
+  their diagrams before Connect's end of support.
+
+In both cases the diagram text is usually still in the page: edit the page
+and it is inside the box, or open ••• → Advanced details → View storage
+format. If the box is empty, the text did not come across, and this script
+cannot bring it back; it lists such macros and leaves them alone.
+
 A free, open-source command-line script for Confluence Cloud administrators.
 It finds pages with old PlantUML macros (whether or not another app still
 draws them) and moves each one into the **PlantUML Diagram** macro of the
@@ -25,6 +49,26 @@ it to.
 > - Review and run a tagged release (see Releases), not whatever the main
 >   branch holds that day.
 > - It is provided as is, without warranty (see [LICENSE](LICENSE)).
+
+**At a glance** (details in [Before you start](#before-you-start)):
+
+```
+node bin/confluence-plantuml-migrate.js --site https://your-site.atlassian.net --space DOCS
+node bin/confluence-plantuml-migrate.js --site https://your-site.atlassian.net --apply --plan plantuml-migrate-<time>/plan.json
+node bin/confluence-plantuml-migrate.js --site https://your-site.atlassian.net --undo plantuml-migrate-<time>/changes-<time>.jsonl
+```
+
+The first is a dry run that writes a report and a plan and changes nothing.
+The second applies that plan. The third undoes it.
+
+**Other ways to fix it.** For a few dozen diagrams, copying each one by hand
+into any Cloud PlantUML macro is quick, and you see every diagram as you
+go. Some Cloud PlantUML apps include their own converter; read the
+documentation of the app you are considering. This script is for many pages,
+when you want a tool you can read, run yourself and then delete. It moves
+macros into one app's macro, so it suits you only if you choose that app.
+The [step-by-step guide](https://eriksenlabs.com/guides/plantuml-unknown-macro-confluence-cloud)
+covers all three ways.
 
 ## What it moves
 
@@ -318,10 +362,42 @@ test page first, and tell us what you see.
   ran on one test page of the same site, signed in with a classic API
   token. The page was checked after the save, and undo restored it.
 
+## Questions
+
+**Can I run it on Data Center, before the migration?** No. It works on
+Confluence Cloud pages, after the move, through Confluence Cloud's REST API.
+
+**Does it send my diagrams anywhere?** No. It talks only to the site you
+give with `--site`. There is no telemetry, and Eriksen Labs never sees your
+pages, plans or logs.
+
+**Do I need to buy the app first?** You need the app installed for the
+moved macros to draw. Its prices, including its free tier, are on its
+[Marketplace listing](https://marketplace.atlassian.com/apps/2223387997).
+Run the dry run first: it needs no app and shows what would change.
+
+**My old macro has another name, or the script left it alone.** The report
+says why for each macro. If you think it should be moved, open an issue
+with the "Macro not moved" template: it asks for the macro's name and
+setting names, never your diagram text.
+
+**Does it work in Isolated Cloud or Government Cloud?** It is written for
+them (see [Other clouds](#other-clouds)) but not yet tested there.
+
+## Help and contributing
+
+- **A bug or a question:** open an issue. Never paste your token, plans,
+  reports or logs: they hold page titles and diagram text.
+- **A security problem:** report it privately, as [SECURITY.md](SECURITY.md)
+  describes.
+- **A change to the code:** see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Releases
 
-Each release is a git tag, such as `v0.1.0`. Review the code at that tag
-and run that tag.
+Each release is a git tag, such as `v0.2.0`, with notes on the
+[Releases page](https://github.com/rolfe099-sketch/confluence-plantuml-migrate/releases)
+and in [CHANGELOG.md](CHANGELOG.md). Review the code at that tag and run
+that tag.
 
 ## Security
 
