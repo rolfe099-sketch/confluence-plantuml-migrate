@@ -1,6 +1,6 @@
 {
   "name": "confluence-plantuml-migrate",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Fix \"Unknown macro: 'plantuml'\" after a Confluence Data Center to Cloud migration: moves old PlantUML macros into the PlantUML Diagram macro in bulk, text kept exactly. Dry run, log and undo.",
   "keywords": [
     "confluence",
@@ -35,7 +35,8 @@
     "TESTING.md",
     "LICENSE",
     "CHANGELOG.md",
-    "CONTRIBUTING.md"
+    "CONTRIBUTING.md",
+    "docs"
   ],
   "engines": {
     "node": ">=22"

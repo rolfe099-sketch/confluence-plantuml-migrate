@@ -7,22 +7,39 @@ bulk, with the diagram text kept exactly.**
 [![test](https://github.com/rolfe099-sketch/confluence-plantuml-migrate/actions/workflows/test.yml/badge.svg)](https://github.com/rolfe099-sketch/confluence-plantuml-migrate/actions/workflows/test.yml)
 MIT license · no dependencies · Node.js 22 or later · Windows, macOS and Linux
 
-## Is this your problem?
+## Which situation are you in?
 
-- **You moved Confluence from Data Center or Server to Cloud**, for example
-  with the Confluence Cloud Migration Assistant, and where a PlantUML
-  diagram used to be, the page now shows a gray box: **Unknown macro:
-  'plantuml'**, or **Error loading the extension!** The Data Center app,
-  PlantUML for Confluence by avono, has no Cloud version, so nothing draws
-  the macro.
-- **Or you are already on Cloud** with PowerPlantUML or PlantUML SVG for
-  Confluence, two PlantUML apps built on Atlassian Connect, and want to move
-  their diagrams off Connect, which Atlassian is phasing out.
+**A. You have just moved Confluence from Data Center or Server to Cloud.**
+Where a PlantUML diagram used to be, the page now shows a gray box:
+**Unknown macro: 'plantuml'**, or **Error loading the extension!** The Data
+Center app, PlantUML for Confluence by avono, has no Cloud version, so
+nothing draws the macro. This script is for you. Start with
+[A safe first run](#a-safe-first-run).
 
-In both cases the diagram text is usually still in the page: edit the page
-and it is inside the box, or open ••• → Advanced details → View storage
-format. If the box is empty, the text did not come across, and this script
-cannot bring it back; it lists such macros and leaves them alone.
+**B. You are already on Cloud with an older PlantUML app** on Atlassian
+Connect: PowerPlantUML or PlantUML SVG for Confluence. Atlassian is phasing
+Connect out. If the old app still draws your diagrams, moving them replaces
+working diagrams, so decide on the new app first, then try one page.
+
+**C. You are planning a migration.** There is nothing to run yet: the
+script works on Cloud pages, after the move. Two things help now:
+
+- Keep a copy of your PlantUML sources (an export of the spaces, or the
+  text itself) before you migrate. Check after a test migration that the
+  diagram text came across.
+- Run the script against a test migration to a Cloud trial or sandbox
+  site, so you know how it behaves on your pages before the real move.
+
+In A and B the diagram text is usually still in the page: edit the page and
+it is inside the box, or open ••• → Advanced details → View storage format.
+If the box is empty, the text did not come across, and this script cannot
+bring it back; it lists such macros and leaves them alone.
+
+**Project status:** new. The first release was on 24 November 2026. It has
+been run on our own Confluence Cloud test sites (see
+[How it was tested](#how-it-was-tested)); no outside user has reported a
+run yet. If you run it, an issue with what you saw, good or bad, helps the
+next admin.
 
 A free, open-source command-line script for Confluence Cloud administrators.
 It finds pages with old PlantUML macros (whether or not another app still
@@ -103,9 +120,12 @@ the macro's body:
   anything it cannot read with certainty.
 
 **What carries over:** the diagram text. **What does not:** the old macro's
-display settings (title, alignment, format and border). The report lists
-them for each macro. If you need alignment, set it in the new macro's
-editor.
+display settings (title, alignment, format and border). The PlantUML
+Diagram macro has no setting for a title, an alignment or a border, so
+there is nowhere to put them. The report lists them for each macro. If a
+diagram needs its title, add it as a heading or a line of text above the
+diagram. [docs/TARGET.md](docs/TARGET.md) describes exactly what the script
+writes, and why each setting is left behind.
 
 ## What it never does
 
@@ -150,8 +170,9 @@ terminal.
    Diagrams for Confluence*. Moved macros draw only where it is installed.
 2. **Install Node.js 22 or later.** Check with `node --version`. Tested with
    Node 24.
-3. **Create an Atlassian API token** for an account that can view and edit
-   the pages, at
+3. **Choose the account** the script works as (see
+   [A least-privilege account](#a-least-privilege-account)), and **create an
+   Atlassian API token** for it, at
    <https://id.atlassian.com/manage-profile/security/api-tokens> ("Create
    API token").
    - Use a classic token, and give it a short expiry.
@@ -161,7 +182,7 @@ terminal.
    clone it:
 
    ```
-   git clone --branch v0.2.0 https://github.com/rolfe099-sketch/confluence-plantuml-migrate.git
+   git clone --branch v0.3.0 https://github.com/rolfe099-sketch/confluence-plantuml-migrate.git
    cd confluence-plantuml-migrate
    ```
 
@@ -171,10 +192,10 @@ terminal.
    run the version you reviewed:
 
    ```
-   npx confluence-plantuml-migrate@0.2.0 --help
+   npx confluence-plantuml-migrate@0.3.0 --help
    ```
 
-   With npx, write `npx confluence-plantuml-migrate@0.2.0` wherever this
+   With npx, write `npx confluence-plantuml-migrate@0.3.0` wherever this
    README writes `node bin/confluence-plantuml-migrate.js`. The npm package
    holds the same `bin/` and `src/` files as the tag, and no dependencies.
 5. **Set the two environment variables** in the terminal you will use.
@@ -195,6 +216,34 @@ terminal.
 
    When you are done, remove them with `Remove-Item Env:CONFLUENCE_API_TOKEN`
    or `unset CONFLUENCE_API_TOKEN`.
+
+### A least-privilege account
+
+The script needs only what a normal Confluence user has: to view and edit
+the pages it moves. It never needs site admin or organization admin rights.
+It reads spaces and pages, searches, and saves pages; nothing else.
+
+- **Simplest:** your own account. Each moved page then shows you as the
+  editor of its new version.
+- **Narrower:** a dedicated account, for example "PlantUML migration",
+  added to a group that can view and edit pages in the spaces you migrate,
+  and in no others. Pages restricted to named people need that account
+  added to their restrictions, or they stop the run (see
+  [If it stops](#if-it-stops)). Page history then shows clearly which
+  versions the migration made. Note that a dedicated account needs
+  Confluence access, which counts as a user on your Confluence plan.
+- Either way: a classic API token with a short expiry, revoked when you are
+  done.
+
+### A safe first run
+
+1. A dry run on one space, small: `--space DOCS --limit 5`. Read
+   `report.md`.
+2. Apply that plan, then open the pages and check the diagrams.
+3. Undo it (`--undo`, then `--undo … --apply`), and check the pages are as
+   they were. Now you have seen every step on your own site.
+4. Dry run the space again with a higher `--limit`, read the report, and
+   apply. Then the next space.
 
 ## Step 1: dry run
 
@@ -221,6 +270,7 @@ Useful options:
 | `--macro plantuml` | only that old macro; repeat it for more |
 | `--limit 10` | stop after 10 pages that would change (the default is 25) |
 | `--all-spaces` | every space the account can see, instead of `--space` |
+| `--skip-page 123456` | leave that page out; repeat it for more (also works with `--apply`) |
 
 ## Step 2: apply
 
@@ -291,8 +341,14 @@ Every stop prints what happened. The common ones:
   `CONFLUENCE_EMAIL` is the account that made the token, that the token
   has not expired, and that it is an API token *without* scopes. Tokens with
   scopes work only through `api.atlassian.com`, not your site's address.
-- **HTTP 403 or 404 on a page:** the account cannot see or edit that page,
-  for example because of page restrictions.
+- **"the account cannot edit this page (HTTP 403)":** a page restriction,
+  usually. Nothing was written to that page. Give the account edit
+  permission, or leave the page out: run the dry run again with
+  `--skip-page` and that page's id, and apply the new plan. Pages already
+  moved are not planned again.
+- **A page that cannot be read (HTTP 403 or 404) in a dry run:** it was
+  deleted, moved or restricted after the search found it. The dry run notes
+  it in the report and goes on.
 - **"network error (fetch failed: ENOTFOUND …)":** the host name in
   `--site` was not found. Check the address.
 - **"network error" with a certificate code, ECONNREFUSED or a timeout:**
@@ -352,7 +408,7 @@ test page first, and tell us what you see.
 - **Pages someone is editing** with unpublished changes were not tested. Ask
   people to publish or close their edits first.
 - **Page restrictions apply.** A page the account cannot edit stops the run
-  with an error from Confluence.
+  before anything is written to it; `--skip-page` leaves it out.
 - **Retries:**
   - When Confluence asks it to slow down (HTTP 429), it waits and asks
     again.
@@ -363,10 +419,10 @@ test page first, and tell us what you see.
 
 ## How it was tested
 
-- **Unit tests:** 57 (`npm test`), run on Linux, macOS and Windows with
-  Node 22 and 24 on every change. The fixtures are written from avono's
-  real storage format and, for the two Connect macros, from their public
-  descriptors. Details are in [TESTING.md](TESTING.md).
+- **Automated tests:** 70 (`npm test`), run on Linux, macOS and Windows
+  with Node 22 and 24 on every change. The fixtures are written from
+  avono's real storage format and, for the two Connect macros, from their
+  public descriptors. Details are in [TESTING.md](TESTING.md).
 - **End to end, on our development Confluence Cloud site:** a dry run,
   apply, the page view, and undo, on test pages built from avono's storage
   format and on hand-made pages for the Connect macro names.
@@ -377,6 +433,34 @@ test page first, and tell us what you see.
 - **With an API token:** on 24 November 2026, a dry run, apply and undo
   ran on one test page of the same site, signed in with a classic API
   token. The page was checked after the save, and undo restored it.
+
+### Tested scenarios
+
+What happens when something goes wrong halfway through a large migration.
+**Simulated** means a test against a fake Confluence in
+`test/scenarios.test.js`. That fake pages its search results, answers 429
+like a busy site, refuses saves on restricted pages, and can lose the
+answer to a save. **Real site** means a run on our Confluence Cloud test
+site.
+
+| Scenario | What happens | Proof |
+|---|---|---|
+| A 1,000-page space | Searched page by page (40 result pages); every page planned once; nothing written | Simulated: "a 1,000-page space is searched page by page" |
+| More pages than `--limit` | The dry run stops early; after the apply, the next dry run plans only the pages still to move | Simulated: "the dry-run limit stops the search early" |
+| Rate limiting (HTTP 429) through a 200-page apply | Waits as long as Retry-After asks; every page saved once and checked | Simulated: "429 answers during a 200-page apply" |
+| The connection drops during a save | The run stops at once; undo restores every page it changed, including the one whose answer was lost | Simulated: "a run cut off during a save"; also "undo restores a page whose save happened but whose write line was lost" |
+| A page the account cannot edit | Stops with nothing written to that page; a new dry run with `--skip-page` finishes the rest | Simulated: "a page the account cannot edit" |
+| Undo after a stopped run | Restores exactly the pages that run changed, and no others | Simulated: "undo after a stopped run" |
+| A page deleted between search and read | Noted in the report; the dry run goes on | Simulated: "a page deleted between the search and the read" |
+| 40 macros on one page, in layouts, tables, expands and among other macros | All moved with exact text; every other macro kept | Simulated: "40 macros on one page" |
+| Someone edits a page after the dry run | Stops before writing to it | Simulated, and real site (23 Nov 2026) |
+| Someone saves between the script's read and its save | Confluence refuses the save (409); the run stops | Simulated, and real site (23 Nov 2026) |
+| Full dry run, apply, look and undo | Diagrams drew; undo restored every page byte for byte | Real site (23 Nov 2026); with an API token on one page (24 Nov 2026) |
+
+**Not tested yet:** a real site with thousands of pages; Isolated Cloud and
+Government Cloud; pages made by the two Connect apps themselves (their
+macros were built by hand from the apps' descriptors); pages with
+unpublished edits in progress.
 
 ## Questions
 
@@ -410,10 +494,28 @@ them (see [Other clouds](#other-clouds)) but not yet tested there.
 
 ## Releases
 
-Each release is a git tag, such as `v0.2.0`, with notes on the
+Each release is a git tag, such as `v0.3.0`, with notes on the
 [Releases page](https://github.com/rolfe099-sketch/confluence-plantuml-migrate/releases)
 and in [CHANGELOG.md](CHANGELOG.md). Review the code at that tag and run
 that tag.
+
+### Verify a release
+
+The npm package should hold exactly the code of the git tag. To check it
+yourself, with git and Node installed, in an empty folder:
+
+```
+git clone --branch v0.3.0 https://github.com/rolfe099-sketch/confluence-plantuml-migrate.git tag
+npm pack confluence-plantuml-migrate@0.3.0
+tar -xzf confluence-plantuml-migrate-0.3.0.tgz
+git diff --no-index --stat tag/bin package/bin
+git diff --no-index --stat tag/src package/src
+```
+
+The two `git diff` lines print nothing when the files are the same (on
+Windows, git may also print warnings about line endings; they do not
+matter). This works in PowerShell, macOS and Linux. `npm view confluence-plantuml-migrate@0.3.0 dist.integrity`
+prints the package's checksum, which npm checks on every install.
 
 ## Security
 

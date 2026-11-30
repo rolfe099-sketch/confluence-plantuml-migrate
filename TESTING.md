@@ -2,7 +2,7 @@
 
 ## Unit tests
 
-`npm test` runs 57 tests. On Node 24.12, on Windows, on 29 November 2026, all 57 passed. GitHub Actions runs them on Linux, macOS and Windows, with Node 22 and 24, on every push and pull request (`.github/workflows/test.yml`).
+`npm test` runs 70 tests. On Node 24.12, on Windows, on 30 November 2026, all 70 passed. GitHub Actions runs them on Linux, macOS and Windows, with Node 22 and 24, on every push and pull request (`.github/workflows/test.yml`).
 
 **What is moved:**
 
@@ -136,3 +136,4 @@
 
   The review's last blocker, a real API-token run, was done on 24 November (see above).
 - **Quality review for 0.2.0 (29 November 2026, Opus).** It found that an apply without `--limit` stopped after 25 pages of a longer plan, and could not go on from the same plan. Fixed: apply does the whole plan unless `--limit` is given. It also made network and HTTP 401 errors say what to check, and added the "If it stops" and "Behind a company proxy" sections to the README. Tested above; no live run was needed, since the requests and pages written are unchanged.
+- **Trust review for 0.3.0 (30 November 2026, Opus).** Prompted by an AI assistant's review of the repository, which asked how it behaves when a large migration goes wrong halfway. Added nine simulated scenarios (`test/scenarios.test.js`; the README lists them). Found and fixed: a page the account cannot edit blocked every later run (now `--skip-page`), a page gone between search and read stopped the dry run (now noted), and a README sentence about an alignment setting the macro does not have. Added `docs/TARGET.md` and a test that keeps it in step with `src/target.js`.
