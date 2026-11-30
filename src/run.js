@@ -204,7 +204,7 @@ function renderReport({ origin, target, pages, unreadable, tally, limitReached, 
     for (const o of p.others) L.push(`- Seen, not a macro this script moves: ${md(o.name)}`);
     L.push('');
   }
-  for (const u of unreadable) L.push(`- Page ${u.id} ${md(u.title)}: ${md(u.reason)}; left out.`);
+  for (const u of unreadable) L.push(`- Page ${u.id}${u.title ? ` ${md(u.title)}` : ''}: ${md(u.reason)}; left out.`);
   return `${L.join('\n')}\n`;
 }
 
@@ -253,6 +253,10 @@ async function apply(opts, api, io) {
       try {
         r = await api.updatePage({ id: pp.id, title: p.title, storage: fresh.storage, fromVersion: p.version, message, minorEdit: !opts.notify });
       } catch (e) {
+        // Confluence refused the save (no permission, or the page changed a
+        // moment ago): nothing was written. The log says so, so undo does
+        // not ask a person to check this page.
+        if (e instanceof HttpError && (e.status === 403 || e.status === 409)) log.write({ type: 'refused', pageId: pp.id, versionBefore: p.version, status: e.status });
         if (e instanceof HttpError && e.status === 403) throw new Stop(`page ${pp.id} "${p.title}": the account cannot edit this page (HTTP 403). Nothing was written to it. Give the account edit permission, or run the dry run again with --skip-page ${pp.id} to leave it out`);
         throw e;
       }
@@ -277,7 +281,7 @@ async function apply(opts, api, io) {
     log.write({ type: 'stop', error: io.redact(e.message) });
     log.close();
     io.print(`Stopped after ${done} page(s): ${io.redact(e.message)}`);
-    if (done) io.print(`To undo the ${done} page(s) changed so far: --undo ${logFile} (dry run first, then add --apply).`);
+    if (done) io.print(`To undo the pages changed so far (a page being saved when it stopped may be among them): --undo ${logFile} (dry run first, then add --apply).`);
     throw new Stop('stopped', { cause: e });
   }
   log.write({ type: 'end', pages: done });
@@ -305,7 +309,9 @@ async function undo(opts, api, io) {
   // An intent with no write line: the run was cut off while saving. If the
   // page is at the next version and holds the new macros logged in the
   // intent, the save happened, and the page is restored like the others.
-  for (const it of entries.filter((e) => e.type === 'intent' && !written.has(`${e.pageId}@${e.versionBefore}`))) {
+  // An intent whose save Confluence refused (403, 409) wrote nothing.
+  const refused = new Set(entries.filter((e) => e.type === 'refused').map((e) => `${e.pageId}@${e.versionBefore}`));
+  for (const it of entries.filter((e) => e.type === 'intent' && !written.has(`${e.pageId}@${e.versionBefore}`) && !refused.has(`${e.pageId}@${e.versionBefore}`))) {
     let p = null;
     try {
       p = await api.getPage(it.pageId);

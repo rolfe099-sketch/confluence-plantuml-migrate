@@ -10,7 +10,8 @@ Each release is a git tag. Review the code at that tag and run that tag.
   Before, such a page stopped every apply, and every new dry run planned it
   again. Now the stop names the page and says nothing was written to it,
   and the new `--skip-page ID` option leaves it out of a dry run or an
-  apply.
+  apply. The log records a save Confluence refused, so undo no longer asks
+  you to check that page by hand.
 - **A page deleted or restricted between the search and the read** no
   longer stops the dry run. It is noted in the report, and the dry run goes
   on.
@@ -20,7 +21,7 @@ Each release is a git tag. Review the code at that tag and run that tag.
 **Tested**
 
 - Nine simulated scenarios for large runs that go wrong halfway, against a
-  fake Confluence: a 1,000-page space, rate limiting through a 200-page
+  fake Confluence, among them: a 1,000-page space, rate limiting through a 200-page
   apply, a connection lost during a save, a restricted page, undo after a
   stopped run, and 40 macros on one page. Listed in the README under
   "Tested scenarios". 70 tests.

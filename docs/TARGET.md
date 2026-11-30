@@ -98,7 +98,8 @@ After each save it reads the page back and checks, with the same parser:
 
 The old macros had display settings that the PlantUML Diagram macro has no
 place for. The macro's saved settings are `source`, `theme`, `size`, `alt`,
-`look`, `layout`, `lang` and an edit history (read in the app's source on
+`look`, `layout`, `lang`, an edit history and the saved picture (read in
+the app's source on
 30 November 2026). None of them is a title, an alignment or a border, so the
 script carries none of these over. The dry run's report lists, for every
 macro, the settings left behind.

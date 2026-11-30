@@ -153,8 +153,11 @@ test('simulated: undo after a stopped run restores exactly the pages that run ch
   await assert.rejects(apply({ ...s.base, limit: null, planFile: d.planFile, outDir: path.dirname(d.planFile) }, s.api, s.io), Stop);
   const dir = path.dirname(d.planFile);
   const logFile = path.join(dir, fs.readdirSync(dir).find((f) => /^changes-.*\.jsonl$/.test(f)));
+  const log = fs.readFileSync(logFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.ok(log.some((e) => e.type === 'refused' && e.pageId === '1006' && e.status === 403), 'the refusal is logged');
   const u = await undo({ ...s.base, undoLog: logFile, apply: true }, s.api, s.io);
   assert.equal(u.done, 6);
+  assert.ok(!s.lines.some((l) => /check by hand: page 1006/.test(l)), 'a refused save is not sent to a person to check');
   for (const [id, storage] of s.original) assert.equal(s.store.get(id).history.at(-1).storage, storage);
   const untouched = [...s.store.values()].filter((p) => p.history.length === 1).map((p) => p.id);
   assert.deepEqual(untouched, ['1006', '1007', '1008', '1009', '1010', '1011']);
@@ -165,7 +168,7 @@ test('simulated: a page deleted between the search and the read is noted, and th
   const d = await dryRun({ ...s.base, limit: 1000, outDir: s.dir() }, s.api, s.io);
   assert.equal(d.plan.pages.length, 9);
   assert.ok(s.lines.some((l) => /page 1003: could not be read \(HTTP 404\): left out/.test(l)));
-  assert.match(fs.readFileSync(d.reportFile, 'utf8'), /Page 1003 .*could not be read \\\(HTTP 404\\\)/);
+  assert.match(fs.readFileSync(d.reportFile, 'utf8'), /- Page 1003: could not be read \\\(HTTP 404\\\); left out\./);
 });
 
 test('simulated: 40 macros on one page, in layouts, tables, expands and between other macros, all moved exactly', async () => {

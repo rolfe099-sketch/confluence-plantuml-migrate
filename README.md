@@ -12,8 +12,9 @@ MIT license · no dependencies · Node.js 22 or later · Windows, macOS and Linu
 **A. You have just moved Confluence from Data Center or Server to Cloud.**
 Where a PlantUML diagram used to be, the page now shows a gray box:
 **Unknown macro: 'plantuml'**, or **Error loading the extension!** The Data
-Center app, PlantUML for Confluence by avono, has no Cloud version, so
-nothing draws the macro. This script is for you. Start with
+Center app, PlantUML for Confluence by avono, had no Cloud version on the
+Atlassian Marketplace when we checked in November 2026, so nothing draws
+the macro. This script is for you. Start with
 [A safe first run](#a-safe-first-run).
 
 **B. You are already on Cloud with an older PlantUML app** on Atlassian
@@ -36,7 +37,7 @@ If the box is empty, the text did not come across, and this script cannot
 bring it back; it lists such macros and leaves them alone.
 
 **Project status:** new. The first release was on 24 November 2026. It has
-been run on our own Confluence Cloud test sites (see
+been run on our own Confluence Cloud development site (see
 [How it was tested](#how-it-was-tested)); no outside user has reported a
 run yet. If you run it, an issue with what you saw, good or bad, helps the
 next admin.
@@ -226,8 +227,9 @@ It reads spaces and pages, searches, and saves pages; nothing else.
 - **Simplest:** your own account. Each moved page then shows you as the
   editor of its new version.
 - **Narrower:** a dedicated account, for example "PlantUML migration",
-  added to a group that can view and edit pages in the spaces you migrate,
-  and in no others. Pages restricted to named people need that account
+  added to a group that can view and edit pages in the spaces you migrate.
+  Remove it from the default user group if that group can see other
+  spaces. Pages restricted to named people need that account
   added to their restrictions, or they stop the run (see
   [If it stops](#if-it-stops)). Page history then shows clearly which
   versions the migration made. Note that a dedicated account needs
@@ -437,8 +439,8 @@ test page first, and tell us what you see.
 ### Tested scenarios
 
 What happens when something goes wrong halfway through a large migration.
-**Simulated** means a test against a fake Confluence in
-`test/scenarios.test.js`. That fake pages its search results, answers 429
+**Simulated** means a test against a fake Confluence in the `test/` folder,
+most of them in `test/scenarios.test.js`. That fake pages its search results, answers 429
 like a busy site, refuses saves on restricted pages, and can lose the
 answer to a save. **Real site** means a run on our Confluence Cloud test
 site.
@@ -447,14 +449,14 @@ site.
 |---|---|---|
 | A 1,000-page space | Searched page by page (40 result pages); every page planned once; nothing written | Simulated: "a 1,000-page space is searched page by page" |
 | More pages than `--limit` | The dry run stops early; after the apply, the next dry run plans only the pages still to move | Simulated: "the dry-run limit stops the search early" |
-| Rate limiting (HTTP 429) through a 200-page apply | Waits as long as Retry-After asks; every page saved once and checked | Simulated: "429 answers during a 200-page apply" |
+| Rate limiting (HTTP 429) through a 200-page apply | Waits as long as Retry-After asks (at most 120 seconds a time); every page saved once and checked | Simulated: "429 answers during a 200-page apply" |
 | The connection drops during a save | The run stops at once; undo restores every page it changed, including the one whose answer was lost | Simulated: "a run cut off during a save"; also "undo restores a page whose save happened but whose write line was lost" |
 | A page the account cannot edit | Stops with nothing written to that page; a new dry run with `--skip-page` finishes the rest | Simulated: "a page the account cannot edit" |
 | Undo after a stopped run | Restores exactly the pages that run changed, and no others | Simulated: "undo after a stopped run" |
 | A page deleted between search and read | Noted in the report; the dry run goes on | Simulated: "a page deleted between the search and the read" |
 | 40 macros on one page, in layouts, tables, expands and among other macros | All moved with exact text; every other macro kept | Simulated: "40 macros on one page" |
-| Someone edits a page after the dry run | Stops before writing to it | Simulated, and real site (23 Nov 2026) |
-| Someone saves between the script's read and its save | Confluence refuses the save (409); the run stops | Simulated, and real site (23 Nov 2026) |
+| Someone edits a page after the dry run | Stops before writing to it | Simulated: "a page edited between the dry run and the apply stops the run"; real site (23 Nov 2026) |
+| Someone saves between the script's read and its save | Confluence refuses the save (409); the run stops | Simulated: "a page saved between the read and the write gets a conflict"; real site (23 Nov 2026) |
 | Full dry run, apply, look and undo | Diagrams drew; undo restored every page byte for byte | Real site (23 Nov 2026); with an API token on one page (24 Nov 2026) |
 
 **Not tested yet:** a real site with thousands of pages; Isolated Cloud and
@@ -510,9 +512,10 @@ npm pack confluence-plantuml-migrate@0.3.0
 tar -xzf confluence-plantuml-migrate-0.3.0.tgz
 git diff --no-index --stat tag/bin package/bin
 git diff --no-index --stat tag/src package/src
+git diff --no-index --stat tag/package.json package/package.json
 ```
 
-The two `git diff` lines print nothing when the files are the same (on
+The three `git diff` lines print nothing when the files are the same (on
 Windows, git may also print warnings about line endings; they do not
 matter). This works in PowerShell, macOS and Linux. `npm view confluence-plantuml-migrate@0.3.0 dist.integrity`
 prints the package's checksum, which npm checks on every install.
