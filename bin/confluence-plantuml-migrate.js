@@ -43,6 +43,8 @@ Options:
   --out DIR             where plan, report and log go (default: a new
                         folder plantuml-migrate-<time> here)
   --notify              notify page watchers (default: saved as minor edits)
+  --skip-page ID        leave this page alone (repeat for more): in a dry run
+                        it is not planned; with --apply it is not saved
   --skip-edited         with --undo --apply: restore the pages nobody edited
                         since the move, and leave edited ones alone
   --verbose             also print the whole report
@@ -50,8 +52,8 @@ Options:
 `;
 
 function parseArgs(argv) {
-  const o = { spaces: [], pages: [], macros: [], limit: null, pause: 2, allSpaces: false, apply: false, notify: false, verbose: false, skipEdited: false };
-  const takes = new Set(['--site', '--space', '--page', '--macro', '--limit', '--pause', '--reference-page', '--out', '--plan', '--undo']);
+  const o = { spaces: [], pages: [], macros: [], limit: null, pause: 2, allSpaces: false, apply: false, notify: false, verbose: false, skipEdited: false, skipPages: [] };
+  const takes = new Set(['--site', '--space', '--page', '--macro', '--limit', '--pause', '--reference-page', '--out', '--plan', '--undo', '--skip-page']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--token' || a.startsWith('--token=')) throw new Stop('the token is never taken from the command line: set CONFLUENCE_API_TOKEN instead');
@@ -66,6 +68,9 @@ function parseArgs(argv) {
       else if (flag === '--page') {
         if (!/^\d+$/.test(v)) throw new Stop('--page takes a page id (digits)');
         o.pages.push(v);
+      } else if (flag === '--skip-page') {
+        if (!/^\d+$/.test(v)) throw new Stop('--skip-page takes a page id (digits)');
+        o.skipPages.push(v);
       } else if (flag === '--macro') {
         if (!SUPPORTED.includes(v)) throw new Stop(`--macro must be one of ${SUPPORTED.join(', ')}`);
         o.macros.push(v);
@@ -94,7 +99,7 @@ function parseArgs(argv) {
   if ((o.undoLog || o.apply) && o.macros.length) throw new Stop('--macro is for the dry run; the plan or the log decides the rest');
   if (!o.macros.length) o.macros = [...SUPPORTED];
   if (o.undoLog) {
-    if (o.planFile || o.spaces.length || o.pages.length || o.allSpaces || o.outDir || o.referencePage) throw new Stop('--undo takes only --site, --apply, --skip-edited, --pause and --notify (its log goes next to the log it undoes)');
+    if (o.planFile || o.spaces.length || o.pages.length || o.allSpaces || o.outDir || o.referencePage || o.skipPages.length) throw new Stop('--undo takes only --site, --apply, --skip-edited, --pause and --notify (its log goes next to the log it undoes)');
   } else if (o.skipEdited) throw new Stop('--skip-edited is only for --undo');
   else if (o.apply) {
     if (!o.planFile) throw new Stop('--apply needs --plan, the plan.json of a dry run you have read');

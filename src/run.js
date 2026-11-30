@@ -8,6 +8,7 @@ const { planPage, checkSaved, checkRewrite, sha256 } = require('./plan');
 const { SUPPORTED, RULES } = require('./rules');
 const { DEFAULT_TARGET, targetFromReference, KEY_RE, cloudOfKey } = require('./target');
 const { StorageError } = require('./storage');
+const { HttpError } = require('./confluence');
 const { openLog, readLog } = require('./log');
 
 const TOOL = 'confluence-plantuml-migrate';
@@ -72,8 +73,23 @@ async function dryRun(opts, api, io) {
   const unreadable = [];
   const tally = { looked: 0, skippedMacros: 0, otherMacros: 0 };
   let limitReached = false;
+  const skip = new Set(opts.skipPages || []);
   const consider = async (id) => {
-    const p = await api.getPage(id);
+    if (skip.has(id)) {
+      io.print(`- page ${id}: left out (--skip-page)`);
+      return;
+    }
+    let p;
+    try {
+      p = await api.getPage(id);
+    } catch (e) {
+      // A page deleted, moved or restricted since the search found it: the
+      // dry run only reads, so it notes the page and goes on.
+      if (!(e instanceof HttpError) || ![403, 404].includes(e.status)) throw e;
+      unreadable.push({ id, title: '', reason: `could not be read (HTTP ${e.status})` });
+      io.print(`- page ${id}: could not be read (HTTP ${e.status}): left out`);
+      return;
+    }
     tally.looked++;
     if (spaceIds.size && !spaceIds.has(p.spaceId)) {
       io.print(`- page ${id} is not in the given spaces: left out`);
@@ -209,14 +225,17 @@ async function apply(opts, api, io) {
   if (!Array.isArray(plan.pages) || plan.pages.some((pp) => !/^\d+$/.test(String(pp.id)) || !Array.isArray(pp.moves) || !pp.moves.length)) throw new Stop('the plan lists a page badly');
   if (new Set(plan.pages.map((pp) => String(pp.id))).size !== plan.pages.length) throw new Stop('the plan lists a page twice');
   // The whole plan, unless --limit asks for its first N pages only.
-  const pages = opts.limit ? plan.pages.slice(0, opts.limit) : plan.pages;
+  const skip = new Set(opts.skipPages || []);
+  const kept = plan.pages.filter((pp) => !skip.has(String(pp.id)));
+  const pages = opts.limit ? kept.slice(0, opts.limit) : kept;
   fs.mkdirSync(opts.outDir, { recursive: true, mode: 0o700 });
   const logFile = path.join(opts.outDir, `changes-${io.now().replace(/[:.]/g, '-')}.jsonl`);
   if (fs.existsSync(logFile)) throw new Stop(`${logFile} already exists`);
   const planSha = fileSha(opts.planFile);
   const log = openLog(logFile);
   log.write({ type: 'start', tool: TOOL, toolVersion: VERSION, site: api.origin, plan: path.basename(opts.planFile), planSha256: planSha, target, pages: pages.length });
-  if (pages.length < plan.pages.length) io.print(`--limit ${opts.limit}: applying the first ${pages.length} of the plan's ${plan.pages.length} pages.`);
+  if (kept.length < plan.pages.length) io.print(`--skip-page: ${plan.pages.length - kept.length} page(s) of the plan left alone.`);
+  if (pages.length < kept.length) io.print(`--limit ${opts.limit}: applying the first ${pages.length} of the plan's ${kept.length} pages.`);
   io.print(`Applying ${pages.length} page(s) of ${opts.planFile} (SHA-256 ${planSha}) on ${api.origin}. Log: ${logFile}`);
   let done = 0;
   try {
@@ -230,7 +249,13 @@ async function apply(opts, api, io) {
       if (!same) throw new Stop(`page ${pp.id}: what would change differs from the dry run. Nothing was written to it. Run the dry run again.`);
       log.write({ type: 'intent', pageId: pp.id, title: p.title, versionBefore: p.version, moves: fresh.moves.map((m) => ({ name: m.name, textSha256: m.textSha256, localId: m.localId })) });
       const message = `PlantUML macro move: ${fresh.moves.length} macro(s) to ${target.title} (${TOOL} ${VERSION})`;
-      const r = await api.updatePage({ id: pp.id, title: p.title, storage: fresh.storage, fromVersion: p.version, message, minorEdit: !opts.notify });
+      let r;
+      try {
+        r = await api.updatePage({ id: pp.id, title: p.title, storage: fresh.storage, fromVersion: p.version, message, minorEdit: !opts.notify });
+      } catch (e) {
+        if (e instanceof HttpError && e.status === 403) throw new Stop(`page ${pp.id} "${p.title}": the account cannot edit this page (HTTP 403). Nothing was written to it. Give the account edit permission, or run the dry run again with --skip-page ${pp.id} to leave it out`);
+        throw e;
+      }
       const versionAfter = r.version || p.version + 1;
       log.write({ type: 'write', pageId: pp.id, title: p.title, versionBefore: p.version, versionAfter });
       done++;
@@ -258,7 +283,7 @@ async function apply(opts, api, io) {
   log.write({ type: 'end', pages: done });
   log.close();
   io.print(`Done: ${done} page(s) changed. To undo them: --undo ${logFile} (dry run first, then add --apply).`);
-  if (plan.pages.length > pages.length) io.print(`${plan.pages.length - pages.length} page(s) of the plan were not applied because of --limit.`);
+  if (kept.length > pages.length) io.print(`${kept.length - pages.length} page(s) of the plan were not applied because of --limit.`);
   return { done, logFile };
 }
 
